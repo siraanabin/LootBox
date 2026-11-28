@@ -74,12 +74,16 @@ private fun LootBoxApp(database: AppDatabase) {
     var channelSearch by remember { mutableStateOf("") }
     val channels = allChannels.filter { (selectedCategoryId == null || it.categoryId == selectedCategoryId) && (channelSearch.isBlank() || (it.customName ?: it.name).contains(channelSearch, ignoreCase = true)) }
     val favorites by database.channelDao().observeVisibleFavorites().collectAsState(initial = emptyList())
+    val hiddenChannels by database.channelDao().observeHiddenChannels().collectAsState(initial = emptyList())
+    val hiddenCategories by database.categoryDao().observeHiddenCategories().collectAsState(initial = emptyList())
+    val blocklistItems by database.blocklistDao().observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val repository = remember(database) { M3uPlaylistRepository(database) }
     val xtreamRepository = remember(database) { XtreamPlaylistRepository(database) }
     val exoPlayer = remember(context) { ExoPlayer.Builder(context).build() }
     var selectedChannel by remember { mutableStateOf<Channel?>(null) }
     var sourceType by remember { mutableStateOf("M3U") }
+    var managementMode by remember { mutableStateOf(false) }
     var xtreamUsername by remember { mutableStateOf("") }
     var xtreamPassword by remember { mutableStateOf("") }
     var playlistName by remember { mutableStateOf("") }
@@ -255,6 +259,38 @@ private fun LootBoxApp(database: AppDatabase) {
                     }
                 }
 
+                TextButton(onClick = { managementMode = !managementMode }) { Text(if (managementMode) "Back to Player" else "Hidden & Blocklist") }
+                if (managementMode) {
+                    Text("Hidden channels", style = MaterialTheme.typography.titleLarge)
+                    if (hiddenChannels.isEmpty()) Text("No hidden channels.")
+                    hiddenChannels.forEach { hidden ->
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(hidden.customName ?: hidden.name, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { scope.launch { database.channelDao().setHidden(hidden.id, false) } }) { Text("Unhide") }
+                        }
+                    }
+                    Text("Hidden categories", style = MaterialTheme.typography.titleLarge)
+                    if (hiddenCategories.isEmpty()) Text("No hidden categories.")
+                    hiddenCategories.forEach { hidden ->
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(hidden.customName ?: hidden.name, modifier = Modifier.weight(1f))
+                            TextButton(onClick = {
+                                scope.launch {
+                                    database.categoryDao().setHidden(hidden.id, false)
+                                    database.channelDao().setChannelsHidden(hidden.id, false)
+                                }
+                            }) { Text("Unhide") }
+                        }
+                    }
+                    Text("Blocklist", style = MaterialTheme.typography.titleLarge)
+                    if (blocklistItems.isEmpty()) Text("Blocklist is empty.")
+                    blocklistItems.forEach { blocked ->
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Blocked ${blocked.type.lowercase()} · source ${blocked.sourceId}", modifier = Modifier.weight(1f))
+                            TextButton(onClick = { scope.launch { database.blocklistDao().restore(blocked.id) } }) { Text("Restore") }
+                        }
+                    }
+                } else {
                 Text("Categories", style = MaterialTheme.typography.titleLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TextButton(onClick = { selectedCategoryId = null }) { Text(if (selectedCategoryId == null) "✓ All" else "All") }
@@ -314,6 +350,7 @@ private fun LootBoxApp(database: AppDatabase) {
                             }
                         }
                     }
+                }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
             }
