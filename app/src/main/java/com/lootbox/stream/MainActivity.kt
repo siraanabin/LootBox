@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.room.Room
+import androidx.room.withTransaction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -161,8 +162,13 @@ private fun LootBoxApp(database: AppDatabase) {
                                         enabled = !busy,
                                         onClick = {
                                             scope.launch {
-                                                database.sourceDao().delete(source.id)
-                                                message = "Playlist removed."
+                                                database.withTransaction {
+                                                    database.channelDao().deleteForSource(source.id)
+                                                    database.categoryDao().deleteForSource(source.id)
+                                                    database.blocklistDao().deleteForSource(source.id)
+                                                    database.sourceDao().delete(source.id)
+                                                }
+                                                message = "Playlist and its local data removed."
                                             }
                                         }
                                     ) { Text("Remove") }
