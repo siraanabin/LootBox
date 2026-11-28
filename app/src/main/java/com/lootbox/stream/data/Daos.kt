@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface SourceDao {
     @Query("SELECT * FROM Source ORDER BY customOrder, name") fun observeAll(): Flow<List<Source>>
+    @Query("SELECT * FROM Source WHERE id = :id LIMIT 1") suspend fun getById(id: Long): Source?
     @Insert suspend fun insert(source: Source): Long
     @Update suspend fun update(source: Source)
     @Query("DELETE FROM Source WHERE id = :id") suspend fun delete(id: Long)
@@ -18,9 +19,14 @@ interface SourceDao {
 @Dao
 interface CategoryDao {
     @Query("SELECT * FROM Category WHERE sourceId = :sourceId ORDER BY customOrder, name") fun observeForSource(sourceId: Long): Flow<List<Category>>
+    @Query("SELECT * FROM Category WHERE sourceId = :sourceId") suspend fun getForSource(sourceId: Long): List<Category>
+    @Query("SELECT * FROM Category WHERE sourceId = :sourceId AND name = :name LIMIT 1") suspend fun findByName(sourceId: Long, name: String): Category?
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertAll(items: List<Category>)
+    @Insert suspend fun insert(item: Category): Long
+    @Update suspend fun update(item: Category)
     @Query("UPDATE Category SET isHidden = :hidden WHERE id = :id") suspend fun setHidden(id: Long, hidden: Boolean)
-    @Query("UPDATE Category SET isHidden = :hidden WHERE id = :id") suspend fun updateHidden(id: Long, hidden: Boolean)
+    @Query("UPDATE Category SET isMissing = 1 WHERE sourceId = :sourceId") suspend fun markAllMissing(sourceId: Long)
+    @Query("DELETE FROM Category WHERE sourceId = :sourceId AND isMissing = 1") suspend fun deleteMissing(sourceId: Long)
 }
 
 @Dao
@@ -31,6 +37,8 @@ interface ChannelDao {
     @Update suspend fun update(channel: Channel)
     @Query("SELECT * FROM Channel WHERE uniqueKey = :key LIMIT 1") suspend fun findByUniqueKey(key: String): Channel?
     @Query("SELECT * FROM Channel WHERE sourceId = :sourceId") suspend fun getForSource(sourceId: Long): List<Channel>
+    @Query("UPDATE Channel SET isMissing = 1 WHERE sourceId = :sourceId") suspend fun markAllMissing(sourceId: Long)
+    @Query("DELETE FROM Channel WHERE sourceId = :sourceId AND isMissing = 1") suspend fun deleteMissing(sourceId: Long)
     @Query("UPDATE Channel SET isHidden = :hidden WHERE id = :id") suspend fun setHidden(id: Long, hidden: Boolean)
     @Query("UPDATE Channel SET isFavorite = :favorite WHERE id = :id") suspend fun setFavorite(id: Long, favorite: Boolean)
 }
