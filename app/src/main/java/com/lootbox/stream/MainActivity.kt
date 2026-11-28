@@ -68,21 +68,21 @@ private fun LootBoxApp(database: AppDatabase) {
     val channels by database.channelDao().observeVisibleChannels().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val repository = remember(database) { M3uPlaylistRepository(database) }
-    val player = remember(context) { ExoPlayer.Builder(context).build() }
+    val exoPlayer = remember(context) { ExoPlayer.Builder(context).build() }
     var selectedChannel by remember { mutableStateOf<Channel?>(null) }
     var playlistName by remember { mutableStateOf("") }
     var playlistUrl by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Add an M3U playlist to get started.") }
 
-    DisposableEffect(player) {
-        onDispose { player.release() }
+    DisposableEffect(exoPlayer) {
+        onDispose { exoPlayer.release() }
     }
     LaunchedEffect(selectedChannel?.id) {
         selectedChannel?.let { channel ->
-            player.setMediaItem(MediaItem.fromUri(channel.streamUrl))
-            player.prepare()
-            player.playWhenReady = true
+            exoPlayer.setMediaItem(MediaItem.fromUri(channel.streamUrl))
+            exoPlayer.prepare()
+            exoPlayer.playWhenReady = true
         }
     }
 
@@ -101,15 +101,15 @@ private fun LootBoxApp(database: AppDatabase) {
                     AndroidView(
                         factory = { viewContext ->
                             PlayerView(viewContext).apply {
-                                player = player
+                                player = exoPlayer
                                 useController = true
                             }
                         },
-                        update = { it.player = player },
+                        update = { it.player = exoPlayer },
                         modifier = Modifier.fillMaxWidth().height(230.dp)
                     )
                     TextButton(onClick = {
-                        player.pause()
+                        exoPlayer.pause()
                         selectedChannel = null
                     }) { Text("Close player") }
                 }
