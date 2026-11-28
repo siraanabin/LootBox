@@ -27,10 +27,12 @@ object M3uParser {
                     tvgId = attribute(line, "tvg-id")
                 }
                 line.isNotBlank() && !line.startsWith("#") -> {
-                    val stream = line
                     val title = name
-                    if (title != null) result += M3uItem(title, stream, logo, group, tvgId)
-                    name = null; logo = null; group = null; tvgId = null
+                    if (title != null) result += M3uItem(title, line, logo, group, tvgId)
+                    name = null
+                    logo = null
+                    group = null
+                    tvgId = null
                 }
             }
         }
@@ -47,7 +49,7 @@ object M3uParser {
     }
 
     private fun attribute(line: String, key: String): String? {
-        val regex = Regex("""(?:^|\\s)$key="([^"]*)"""", RegexOption.IGNORE_CASE)
+        val regex = Regex("""(?:^|\s)$key="([^"]*)"""", RegexOption.IGNORE_CASE)
         return regex.find(line)?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() }
     }
 }
