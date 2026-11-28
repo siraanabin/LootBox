@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
 private fun LootBoxApp(database: AppDatabase) {
     val context = LocalContext.current
     val sources by database.sourceDao().observeAll().collectAsState(initial = emptyList())
+    var selectedCategoryId by remember { mutableStateOf<Long?>(null) }
     val allChannels by database.channelDao().observeVisibleChannels().collectAsState(initial = emptyList())
     val categories by database.categoryDao().observeVisibleCategories().collectAsState(initial = emptyList())
     val channels = allChannels.filter { selectedCategoryId == null || it.categoryId == selectedCategoryId }
@@ -75,7 +76,6 @@ private fun LootBoxApp(database: AppDatabase) {
     val xtreamRepository = remember(database) { XtreamPlaylistRepository(database) }
     val exoPlayer = remember(context) { ExoPlayer.Builder(context).build() }
     var selectedChannel by remember { mutableStateOf<Channel?>(null) }
-    var selectedCategoryId by remember { mutableStateOf<Long?>(null) }
     var sourceType by remember { mutableStateOf("M3U") }
     var xtreamUsername by remember { mutableStateOf("") }
     var xtreamPassword by remember { mutableStateOf("") }
