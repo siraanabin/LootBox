@@ -26,6 +26,7 @@ interface CategoryDao {
     @Insert suspend fun insert(item: Category): Long
     @Update suspend fun update(item: Category)
     @Query("UPDATE Category SET isHidden = :hidden WHERE id = :id") suspend fun setHidden(id: Long, hidden: Boolean)
+    @Query("UPDATE Channel SET isHidden = :hidden WHERE categoryId = :categoryId") suspend fun setChannelsHidden(categoryId: Long, hidden: Boolean)
     @Query("UPDATE Category SET isMissing = 1 WHERE sourceId = :sourceId") suspend fun markAllMissing(sourceId: Long)
     @Query("DELETE FROM Category WHERE sourceId = :sourceId AND isMissing = 1") suspend fun deleteMissing(sourceId: Long)
     @Query("DELETE FROM Category WHERE sourceId = :sourceId") suspend fun deleteForSource(sourceId: Long)
@@ -47,6 +48,7 @@ interface ChannelDao {
     @Query("DELETE FROM Channel WHERE sourceId = :sourceId") suspend fun deleteForSource(sourceId: Long)
     @Query("UPDATE Channel SET isHidden = :hidden WHERE id = :id") suspend fun setHidden(id: Long, hidden: Boolean)
     @Query("UPDATE Channel SET isFavorite = :favorite WHERE id = :id") suspend fun setFavorite(id: Long, favorite: Boolean)
+    @Query("DELETE FROM Channel WHERE id = :id") suspend fun deleteById(id: Long)
 }
 
 @Dao
