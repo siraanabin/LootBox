@@ -277,7 +277,7 @@ private fun LootBoxApp(database: AppDatabase) {
                             TextButton(onClick = {
                                 scope.launch {
                                     database.categoryDao().setHidden(hidden.id, false)
-                                    database.channelDao().setChannelsHidden(hidden.id, false)
+                                    database.categoryDao().setChannelsHidden(hidden.id, false)
                                 }
                             }) { Text("Unhide") }
                         }
@@ -302,7 +302,7 @@ private fun LootBoxApp(database: AppDatabase) {
                             TextButton(onClick = {
                                 scope.launch {
                                     database.categoryDao().setHidden(category.id, true)
-                                    database.channelDao().setChannelsHidden(category.id, true)
+                                    database.categoryDao().setChannelsHidden(category.id, true)
                                     if (selectedCategoryId == category.id) selectedCategoryId = null
                                 }
                             }) { Text("Hide") }
