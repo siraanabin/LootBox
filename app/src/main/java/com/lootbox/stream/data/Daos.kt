@@ -20,6 +20,7 @@ interface SourceDao {
 interface CategoryDao {
     @Query("SELECT * FROM Category WHERE sourceId = :sourceId ORDER BY customOrder, name") fun observeForSource(sourceId: Long): Flow<List<Category>>
     @Query("SELECT * FROM Category WHERE isHidden = 0 AND isDeleted = 0 AND isMissing = 0 ORDER BY customOrder, name") fun observeVisibleCategories(): Flow<List<Category>>
+    @Query("SELECT * FROM Category WHERE isHidden = 1 ORDER BY name") fun observeHiddenCategories(): Flow<List<Category>>
     @Query("SELECT * FROM Category WHERE sourceId = :sourceId") suspend fun getForSource(sourceId: Long): List<Category>
     @Query("SELECT * FROM Category WHERE sourceId = :sourceId AND name = :name LIMIT 1") suspend fun findByName(sourceId: Long, name: String): Category?
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertAll(items: List<Category>)
@@ -37,6 +38,7 @@ interface ChannelDao {
     @Query("SELECT * FROM Channel WHERE sourceId = :sourceId ORDER BY customOrder, name") fun observeForSource(sourceId: Long): Flow<List<Channel>>
     @Query("SELECT * FROM Channel WHERE isFavorite = 1 AND isDeleted = 0 ORDER BY name") fun observeFavorites(): Flow<List<Channel>>
     @Query("SELECT * FROM Channel WHERE isHidden = 0 AND isDeleted = 0 AND isMissing = 0 ORDER BY name") fun observeVisibleChannels(): Flow<List<Channel>>
+    @Query("SELECT * FROM Channel WHERE isHidden = 1 AND isDeleted = 0 ORDER BY name") fun observeHiddenChannels(): Flow<List<Channel>>
     @Query("SELECT * FROM Channel WHERE isHidden = 0 AND isDeleted = 0 AND isMissing = 0 AND categoryId = :categoryId ORDER BY name") fun observeVisibleByCategory(categoryId: Long): Flow<List<Channel>>
     @Query("SELECT * FROM Channel WHERE isFavorite = 1 AND isHidden = 0 AND isDeleted = 0 AND isMissing = 0 ORDER BY name") fun observeVisibleFavorites(): Flow<List<Channel>>
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insert(channel: Channel): Long
@@ -54,6 +56,7 @@ interface ChannelDao {
 @Dao
 interface BlocklistDao {
     @Query("SELECT * FROM Blocklist WHERE sourceId = :sourceId") suspend fun getForSource(sourceId: Long): List<Blocklist>
+    @Query("SELECT * FROM Blocklist ORDER BY sourceId, type") fun observeAll(): Flow<List<Blocklist>>
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insert(item: Blocklist)
     @Query("DELETE FROM Blocklist WHERE id = :id") suspend fun restore(id: Long)
     @Query("DELETE FROM Blocklist WHERE sourceId = :sourceId") suspend fun deleteForSource(sourceId: Long)
