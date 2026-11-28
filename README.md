@@ -6,29 +6,32 @@ A Kotlin + Jetpack Compose IPTV player focused only on streaming.
 - Kotlin, Jetpack Compose, Material 3
 - Room / SQLite local playlist storage
 - Media3 ExoPlayer
-- M3U playlist import and refresh engine
+- M3U and Xtream Codes live playlist import
 
-## Implemented so far
-- Add an M3U playlist by URL
-- Download and parse EXTINF channel entries
-- Read channel name, logo, group and EPG ID
-- Save channels and categories in Room
-- Refresh and reconcile channels by a stable source-scoped key
-- Preserve existing channel favorites, hidden state, custom name and order during refresh
+## Implemented
+- Add M3U playlist by URL
+- Connect Xtream Codes with server URL, username and password
+- Import live channels and categories from both source types
+- Parse channel name, logo, group and EPG ID
+- Save playlists, categories and channels in Room
+- Refresh playlists using stable channel identities
+- Preserve channel favorites, hidden state, custom name and order during refresh
 - Respect channel blocklist entries during import
-- Remove a playlist together with its locally stored channels, categories and blocklist
-- Browse imported visible channels
-- Start playback with Media3 ExoPlayer and its playback controls
+- Browse categories and favorites
+- Search channels
+- Play streams with Media3 ExoPlayer
+- Hide a channel, delete it locally, or block it from future imports
+- Hide a category and its channels
+- Remove a playlist with all its local channel/category/blocklist data
 
-Channels missing from a refreshed playlist are marked as missing rather than being immediately deleted.
+Channels missing from a refreshed playlist are marked as missing rather than being immediately deleted. A normal local delete allows the channel to return on a later refresh; Block prevents it from being imported again.
+
+## Build verification
+A GitHub Actions workflow now runs `:app:assembleDebug` on pushes and pull requests. The app has not yet been confirmed to build successfully; check the Actions tab for the latest result.
 
 ## Next
-- Xtream Codes login/API support
-- Category browsing, search, favorites and recent channels
-- Hide/delete/blocklist management screens
+- Hidden and Blocklist management / restore screens
+- Xtream account status and expiry display
+- Recent channels, custom channel/category names and ordering
 - Backup/restore and player settings
-
-## Build
-Open the repository in Android Studio with JDK 17 and build the `:app` module.
-
-> Build and device testing have not yet been run in this development session.
+- Playback testing on a real Android device
