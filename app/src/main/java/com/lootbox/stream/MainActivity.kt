@@ -43,6 +43,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.lootbox.stream.data.AppDatabase
 import com.lootbox.stream.data.Channel
+import com.lootbox.stream.data.Blocklist
 import com.lootbox.stream.data.M3uPlaylistRepository
 import com.lootbox.stream.data.Source
 import com.lootbox.stream.data.XtreamPlaylistRepository
@@ -69,7 +70,8 @@ private fun LootBoxApp(database: AppDatabase) {
     var selectedCategoryId by remember { mutableStateOf<Long?>(null) }
     val allChannels by database.channelDao().observeVisibleChannels().collectAsState(initial = emptyList())
     val categories by database.categoryDao().observeVisibleCategories().collectAsState(initial = emptyList())
-    val channels = allChannels.filter { selectedCategoryId == null || it.categoryId == selectedCategoryId }
+    var channelSearch by remember { mutableStateOf("") }
+    val channels = allChannels.filter { (selectedCategoryId == null || it.categoryId == selectedCategoryId) && (channelSearch.isBlank() || (it.customName ?: it.name).contains(channelSearch, ignoreCase = true)) }
     val favorites by database.channelDao().observeVisibleFavorites().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val repository = remember(database) { M3uPlaylistRepository(database) }
@@ -256,8 +258,17 @@ private fun LootBoxApp(database: AppDatabase) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TextButton(onClick = { selectedCategoryId = null }) { Text(if (selectedCategoryId == null) "✓ All" else "All") }
                     categories.forEach { category ->
-                        TextButton(onClick = { selectedCategoryId = category.id }) {
-                            Text(if (selectedCategoryId == category.id) "✓ ${category.customName ?: category.name}" else (category.customName ?: category.name))
+                        Column {
+                            TextButton(onClick = { selectedCategoryId = category.id }) {
+                                Text(if (selectedCategoryId == category.id) "✓ ${category.customName ?: category.name}" else (category.customName ?: category.name))
+                            }
+                            TextButton(onClick = {
+                                scope.launch {
+                                    database.categoryDao().setHidden(category.id, true)
+                                    database.channelDao().setChannelsHidden(category.id, true)
+                                    if (selectedCategoryId == category.id) selectedCategoryId = null
+                                }
+                            }) { Text("Hide") }
                         }
                     }
                 }
@@ -266,6 +277,7 @@ private fun LootBoxApp(database: AppDatabase) {
                     TextButton(onClick = { selectedChannel = favorite }) { Text(favorite.customName ?: favorite.name) }
                 }
                 Text("Channels (${channels.size})", style = MaterialTheme.typography.titleLarge)
+                OutlinedTextField(value = channelSearch, onValueChange = { channelSearch = it }, label = { Text("Search channels") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 if (channels.isEmpty()) {
                     Text("Import a playlist to see channels here.")
                 } else {
@@ -290,6 +302,13 @@ private fun LootBoxApp(database: AppDatabase) {
                                     Column {
                                         TextButton(onClick = { scope.launch { database.channelDao().setFavorite(channel.id, !channel.isFavorite) } }) { Text(if (channel.isFavorite) "★" else "☆") }
                                         TextButton(onClick = { scope.launch { database.channelDao().setHidden(channel.id, true) } }) { Text("Hide") }
+                                        TextButton(onClick = { scope.launch { database.channelDao().deleteById(channel.id) } }) { Text("Delete") }
+                                        TextButton(onClick = {
+                                            scope.launch {
+                                                database.blocklistDao().insert(Blocklist(sourceId = channel.sourceId, uniqueKey = channel.uniqueKey, type = "CHANNEL"))
+                                                database.channelDao().deleteById(channel.id)
+                                            }
+                                        }) { Text("Block") }
                                     }
                                 }
                             }
