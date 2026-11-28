@@ -45,6 +45,7 @@ import com.lootbox.stream.data.AppDatabase
 import com.lootbox.stream.data.Channel
 import com.lootbox.stream.data.M3uPlaylistRepository
 import com.lootbox.stream.data.Source
+import com.lootbox.stream.data.XtreamPlaylistRepository
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -65,11 +66,19 @@ class MainActivity : ComponentActivity() {
 private fun LootBoxApp(database: AppDatabase) {
     val context = LocalContext.current
     val sources by database.sourceDao().observeAll().collectAsState(initial = emptyList())
-    val channels by database.channelDao().observeVisibleChannels().collectAsState(initial = emptyList())
+    val allChannels by database.channelDao().observeVisibleChannels().collectAsState(initial = emptyList())
+    val categories by database.categoryDao().observeVisibleCategories().collectAsState(initial = emptyList())
+    val channels = allChannels.filter { selectedCategoryId == null || it.categoryId == selectedCategoryId }
+    val favorites by database.channelDao().observeVisibleFavorites().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     val repository = remember(database) { M3uPlaylistRepository(database) }
+    val xtreamRepository = remember(database) { XtreamPlaylistRepository(database) }
     val exoPlayer = remember(context) { ExoPlayer.Builder(context).build() }
     var selectedChannel by remember { mutableStateOf<Channel?>(null) }
+    var selectedCategoryId by remember { mutableStateOf<Long?>(null) }
+    var sourceType by remember { mutableStateOf("M3U") }
+    var xtreamUsername by remember { mutableStateOf("") }
+    var xtreamPassword by remember { mutableStateOf("") }
     var playlistName by remember { mutableStateOf("") }
     var playlistUrl by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -94,6 +103,10 @@ private fun LootBoxApp(database: AppDatabase) {
             ) {
                 Text("LootBox", style = MaterialTheme.typography.headlineLarge)
                 Text("Your IPTV player", style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { sourceType = "M3U" }) { Text(if (sourceType == "M3U") "✓ M3U" else "M3U") }
+                    TextButton(onClick = { sourceType = "XTREAM" }) { Text(if (sourceType == "XTREAM") "✓ Xtream" else "Xtream Codes") }
+                }
 
                 if (selectedChannel != null) {
                     Text("Now playing", style = MaterialTheme.typography.titleLarge)
@@ -119,7 +132,7 @@ private fun LootBoxApp(database: AppDatabase) {
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text("Add M3U playlist", style = MaterialTheme.typography.titleLarge)
+                        Text(if (sourceType == "M3U") "Add M3U playlist" else "Add Xtream Codes account", style = MaterialTheme.typography.titleLarge)
                         OutlinedTextField(
                             value = playlistName,
                             onValueChange = { playlistName = it },
@@ -130,10 +143,14 @@ private fun LootBoxApp(database: AppDatabase) {
                         OutlinedTextField(
                             value = playlistUrl,
                             onValueChange = { playlistUrl = it },
-                            label = { Text("M3U URL") },
+                            label = { Text(if (sourceType == "M3U") "M3U URL" else "Server URL (e.g. https://example.com)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
                         )
+                        if (sourceType == "XTREAM") {
+                            OutlinedTextField(value = xtreamUsername, onValueChange = { xtreamUsername = it }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(value = xtreamPassword, onValueChange = { xtreamPassword = it }, label = { Text("Password") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        }
                         Button(
                             onClick = {
                                 scope.launch {
@@ -143,14 +160,23 @@ private fun LootBoxApp(database: AppDatabase) {
                                         val sourceId = database.sourceDao().insert(
                                             Source(
                                                 name = playlistName.trim().ifBlank { "My playlist" },
-                                                type = "M3U",
-                                                url = playlistUrl.trim()
+                                                type = sourceType,
+                                                url = playlistUrl.trim(),
+                                                username = xtreamUsername.trim().takeIf { sourceType == "XTREAM" },
+                                                password = xtreamPassword.takeIf { sourceType == "XTREAM" }
                                             )
                                         )
-                                        val result = repository.refresh(sourceId)
-                                        message = "Imported ${result.imported} channels and ${result.categories} categories."
+                                        message = if (sourceType == "M3U") {
+                                            val result = repository.refresh(sourceId)
+                                            "Imported ${result.imported} channels and ${result.categories} categories."
+                                        } else {
+                                            val result = xtreamRepository.refresh(sourceId)
+                                            "Imported ${result.added + result.updated} channels and ${result.categories} categories."
+                                        }
                                         playlistName = ""
                                         playlistUrl = ""
+                                        xtreamUsername = ""
+                                        xtreamPassword = ""
                                     } catch (error: Exception) {
                                         message = error.message ?: "Could not import this playlist."
                                     } finally {
@@ -158,10 +184,10 @@ private fun LootBoxApp(database: AppDatabase) {
                                     }
                                 }
                             },
-                            enabled = !busy && playlistUrl.trim().startsWith("http", ignoreCase = true),
+                            enabled = !busy && playlistUrl.trim().startsWith("http", ignoreCase = true) && (sourceType == "M3U" || (xtreamUsername.isNotBlank() && xtreamPassword.isNotBlank())),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(if (busy) "Please wait…" else "Import M3U playlist")
+                            Text(if (busy) "Please wait…" else if (sourceType == "M3U") "Import M3U playlist" else "Connect Xtream account")
                         }
                         Text(message, style = MaterialTheme.typography.bodySmall)
                     }
@@ -191,8 +217,13 @@ private fun LootBoxApp(database: AppDatabase) {
                                                 busy = true
                                                 message = "Refreshing ${source.name}…"
                                                 try {
-                                                    val result = repository.refresh(source.id)
-                                                    message = "Updated ${result.updated}; added ${result.added} new channels."
+                                                    message = if (source.type.equals("M3U", true)) {
+                                                        val result = repository.refresh(source.id)
+                                                        "Updated ${result.updated}; added ${result.added} new channels."
+                                                    } else {
+                                                        val result = xtreamRepository.refresh(source.id)
+                                                        "Updated ${result.updated}; added ${result.added} new channels."
+                                                    }
                                                 } catch (error: Exception) {
                                                     message = error.message ?: "Refresh failed."
                                                 } finally {
@@ -221,6 +252,19 @@ private fun LootBoxApp(database: AppDatabase) {
                     }
                 }
 
+                Text("Categories", style = MaterialTheme.typography.titleLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TextButton(onClick = { selectedCategoryId = null }) { Text(if (selectedCategoryId == null) "✓ All" else "All") }
+                    categories.forEach { category ->
+                        TextButton(onClick = { selectedCategoryId = category.id }) {
+                            Text(if (selectedCategoryId == category.id) "✓ ${category.customName ?: category.name}" else (category.customName ?: category.name))
+                        }
+                    }
+                }
+                Text("Favorites (${favorites.size})", style = MaterialTheme.typography.titleMedium)
+                favorites.take(5).forEach { favorite ->
+                    TextButton(onClick = { selectedChannel = favorite }) { Text(favorite.customName ?: favorite.name) }
+                }
                 Text("Channels (${channels.size})", style = MaterialTheme.typography.titleLarge)
                 if (channels.isEmpty()) {
                     Text("Import a playlist to see channels here.")
@@ -243,7 +287,10 @@ private fun LootBoxApp(database: AppDatabase) {
                                         Text(channel.customName ?: channel.name, style = MaterialTheme.typography.titleSmall)
                                         Text(channel.streamUrl, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                     }
-                                    Text("▶")
+                                    Column {
+                                        TextButton(onClick = { scope.launch { database.channelDao().setFavorite(channel.id, !channel.isFavorite) } }) { Text(if (channel.isFavorite) "★" else "☆") }
+                                        TextButton(onClick = { scope.launch { database.channelDao().setHidden(channel.id, true) } }) { Text("Hide") }
+                                    }
                                 }
                             }
                         }
