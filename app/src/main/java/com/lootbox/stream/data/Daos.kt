@@ -34,6 +34,7 @@ interface CategoryDao {
 interface ChannelDao {
     @Query("SELECT * FROM Channel WHERE sourceId = :sourceId ORDER BY customOrder, name") fun observeForSource(sourceId: Long): Flow<List<Channel>>
     @Query("SELECT * FROM Channel WHERE isFavorite = 1 AND isDeleted = 0 ORDER BY name") fun observeFavorites(): Flow<List<Channel>>
+    @Query("SELECT * FROM Channel WHERE isHidden = 0 AND isDeleted = 0 AND isMissing = 0 ORDER BY name") fun observeVisibleChannels(): Flow<List<Channel>>
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insert(channel: Channel): Long
     @Update suspend fun update(channel: Channel)
     @Query("SELECT * FROM Channel WHERE uniqueKey = :key LIMIT 1") suspend fun findByUniqueKey(key: String): Channel?
