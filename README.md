@@ -4,34 +4,36 @@ A Kotlin + Jetpack Compose IPTV player focused only on streaming.
 
 ## Stack
 - Kotlin, Jetpack Compose, Material 3
-- Room / SQLite local playlist storage
+- Room / SQLite local storage
 - Media3 ExoPlayer
-- M3U and Xtream Codes live playlist import
+- M3U and Xtream Codes live playlist support
 
 ## Implemented
-- Add M3U playlist by URL
+- Add M3U playlists by URL
 - Connect Xtream Codes with server URL, username and password
 - Import live channels and categories from both source types
 - Parse channel name, logo, group and EPG ID
-- Save playlists, categories and channels in Room
-- Refresh playlists using stable channel identities
-- Preserve channel favorites, hidden state, custom name and order during refresh
+- Save playlists, categories and channels locally
+- Refresh using stable source-scoped channel identities
+- Preserve favorites, hidden state, custom names and ordering during refresh
 - Respect channel blocklist entries during import
 - Browse categories and favorites
 - Search channels
 - Play streams with Media3 ExoPlayer
-- Hide a channel, delete it locally, or block it from future imports
-- Hide a category and its channels
-- Remove a playlist with all its local channel/category/blocklist data
+- Hide channels and categories
+- Delete channels locally (they may return on next refresh)
+- Block channels to prevent future imports
+- Restore hidden channels/categories and remove entries from Blocklist
+- Remove a playlist with its locally stored channels, categories and blocklist
 
-Channels missing from a refreshed playlist are marked as missing rather than being immediately deleted. A normal local delete allows the channel to return on a later refresh; Block prevents it from being imported again.
+Channels missing from a refreshed playlist are marked as missing rather than immediately deleted.
 
-## Build verification
-A GitHub Actions workflow now runs `:app:assembleDebug` on pushes and pull requests. The app has not yet been confirmed to build successfully; check the Actions tab for the latest result.
+## Build
+A GitHub Actions workflow runs `:app:assembleDebug` on pushes and pull requests. See the repository's **Actions** tab for the current build result.
 
-## Next
-- Hidden and Blocklist management / restore screens
-- Xtream account status and expiry display
-- Recent channels, custom channel/category names and ordering
-- Backup/restore and player settings
-- Playback testing on a real Android device
+## Planned
+- Recent channels and watch history
+- Rename and reorder channels/categories
+- JSON backup and restore
+- Xtream account expiry/status details
+- Player settings and real-device playback QA
