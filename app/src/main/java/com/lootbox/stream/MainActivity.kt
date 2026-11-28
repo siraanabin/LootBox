@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
@@ -151,7 +152,7 @@ private fun LootBoxApp(database: AppDatabase) {
                         )
                         if (sourceType == "XTREAM") {
                             OutlinedTextField(value = xtreamUsername, onValueChange = { xtreamUsername = it }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = xtreamPassword, onValueChange = { xtreamPassword = it }, label = { Text("Password") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(value = xtreamPassword, onValueChange = { xtreamPassword = it }, label = { Text("Password") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = PasswordVisualTransformation())
                         }
                         Button(
                             onClick = {
@@ -297,7 +298,6 @@ private fun LootBoxApp(database: AppDatabase) {
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(channel.customName ?: channel.name, style = MaterialTheme.typography.titleSmall)
-                                        Text(channel.streamUrl, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                                     }
                                     Column {
                                         TextButton(onClick = { scope.launch { database.channelDao().setFavorite(channel.id, !channel.isFavorite) } }) { Text(if (channel.isFavorite) "★" else "☆") }
